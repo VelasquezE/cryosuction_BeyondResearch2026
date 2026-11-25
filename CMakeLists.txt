@@ -8,6 +8,6 @@ deal_ii_initialize_cached_variables()
 
 project(cryosuction)
 
-add_executable(cryosuction cryosuction.cpp)
+add_executable(cryosuction main.cpp cryosuction.cpp)
 deal_ii_setup_target(cryosuction)
 
