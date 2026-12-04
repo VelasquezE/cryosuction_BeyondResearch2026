@@ -17,7 +17,7 @@ namespace cryosuction
 
     // ------------------------------------------------------------------
     // Solución exacta de la Etapa 1 (esfera fija de radio a, dominio infinito):
-    //     Ψ(r,t) = 𝒯 (a/r) erfc( (r - a) / (2 sqrt(t)) )      con D = 1
+    //     Φ(r,t) = 1 + 𝒯 (a/r) erfc( (r - a) / (2 sqrt(t)) )      con D = 1
     // Solo es válida en 3D y para t > 0.
     // ------------------------------------------------------------------
     template <int dim>
@@ -35,7 +35,7 @@ namespace cryosuction
         {
             const double r = p.norm();
             const double t = this->get_time();
-            return T * (a / r) * std::erfc((r - a) / (2.0 * std::sqrt(t)));
+            return 1 + (T * (a / r) * std::erfc((r - a) / (2.0 * std::sqrt(t))));
         }
 
     private:

@@ -10,6 +10,7 @@
 #include <deal.II/lac/sparsity_pattern.h>
 #include <deal.II/lac/vector.h>
 
+#include <utility>
 namespace cryosuction
 {
     using namespace dealii;
@@ -17,7 +18,7 @@ namespace cryosuction
     struct Parameters
     {
         // Physics
-        double T = 1.0;   // undercooling 𝒯: Ψ = Φ - 1 = 𝒯 on the ice surface
+        double T = 1.0;   // undercooling 𝒯: Φ = 1 + 𝒯 on the ice surface
         double rho = 1.1; // ρ_l / ρ_s
 
         // Geometry (octant spherical shell)
@@ -35,9 +36,9 @@ namespace cryosuction
     };
 
     // ------------------------------------------------------------------
-    // Etapa 1: difusión de Ψ alrededor de una esfera de hielo FIJA.
-    //     dΨ/dt = ΔΨ  en  a < r < L
-    //     Ψ = 𝒯 en r = a (id 0),   Ψ = 0 en r = L (id 1)
+    // Etapa 1: difusión de Φ alrededor de una esfera de hielo FIJA.
+    //     dΦ/dt = ΔΦ  en  a < r < L
+    //     Φ = 1 + 𝒯 en r = a (id 0),   Φ = 1 en r = L (id 1)
     //     Neumann cero en los planos de simetría (ids 2, 3, 4)
     // ------------------------------------------------------------------
     template <int dim>
@@ -55,6 +56,9 @@ namespace cryosuction
         void solve_time_step();
         void output_results() const;
         void compute_error() const;
+
+        std::pair<double, double> compute_boundary_flux_and_area() const;
+        void report_growth_rate() const;
 
         static constexpr unsigned int fe_degree = 2;
         static constexpr types::boundary_id ice_boundary_id = 0;

@@ -14,6 +14,8 @@
 #include <deal.II/numerics/matrix_creator.h>
 #include <deal.II/numerics/matrix_tools.h>
 #include <deal.II/numerics/vector_tools.h>
+#include <deal.II/fe/fe_values.h>
+#include <deal.II/base/numbers.h>
 
 #include <cmath>
 #include <fstream>
@@ -175,11 +177,55 @@ namespace cryosuction
     }
 
     template <int dim>
+    std::pair<double, double>
+    CryosuctionProblem<dim>::compute_boundary_flux_and_area() const
+    {
+        const QGauss<dim - 1> face_quadrature(fe.degree + 1);
+        FEFaceValues<dim> fe_face_values(mapping, fe, face_quadrature,
+                                         update_gradients | update_normal_vectors |
+                                             update_JxW_values);
+        std::vector<Tensor<1, dim>> gradients(face_quadrature.size());
+
+        double flux = 0.0, area = 0.0;
+        for (const auto &cell : dof_handler.active_cell_iterators())
+            for (const unsigned int f : cell->face_indices())
+                if (cell->face(f)->at_boundary() &&
+                    cell->face(f)->boundary_id() == ice_boundary_id)
+                {
+                    fe_face_values.reinit(cell, f);
+                    fe_face_values.get_function_gradients(solution, gradients);
+                    for (unsigned int q = 0; q < face_quadrature.size(); ++q)
+                    {
+                        flux += (gradients[q] * fe_face_values.normal_vector(q)) *
+                                fe_face_values.JxW(q);
+                        area += fe_face_values.JxW(q);
+                    }
+                }
+        return {flux, area};
+    }
+
+    template <int dim>
+    void CryosuctionProblem<dim>::report_growth_rate() const
+    {
+        const auto [flux, area] = compute_boundary_flux_and_area();
+        const double a = prm.inner_radius;
+
+        const double a_dot_num = prm.rho / (1.0 + prm.T) * flux / area;
+        const double a_dot_exact = prm.rho * prm.T / (1.0 + prm.T) *
+                                   (1.0 / a + 1.0 / std::sqrt(numbers::PI * time));
+
+        std::cout << "  a_dot numerico = " << a_dot_num
+                  << ",  exacto = " << a_dot_exact << std::endl
+                  << "  area numerica = " << area
+                  << ",  exacta (octante) = " << 0.5 * numbers::PI * a * a << std::endl;
+    }
+
+    template <int dim>
     void CryosuctionProblem<dim>::output_results() const
     {
         DataOut<dim> data_out;
         data_out.attach_dof_handler(dof_handler);
-        data_out.add_data_vector(solution, "Psi");
+        data_out.add_data_vector(solution, "Phi");
         data_out.build_patches(mapping, fe.degree);
         data_out.set_flags(DataOutBase::VtkFlags(time, timestep_number));
 
@@ -226,8 +272,8 @@ namespace cryosuction
 
             const double numeric =
                 VectorTools::point_value(mapping, dof_handler, solution, p);
-            std::cout << "    r = " << r << ":  Psi_num = " << numeric
-                      << ",  Psi_exacta = " << exact.value(p) << std::endl;
+            std::cout << "    r = " << r << ":  Phi_num = " << numeric
+                      << ",  Phi_exacta = " << exact.value(p) << std::endl;
         }
     }
 
@@ -237,10 +283,10 @@ namespace cryosuction
         make_grid();
         setup_system();
 
-        // Condición inicial: gel sin secar, Ψ = 0
+        // Condición inicial: gel sin secar, Phi = 1
         VectorTools::interpolate(mapping,
                                  dof_handler,
-                                 Functions::ZeroFunction<dim>(),
+                                 Functions::ConstantFunction<dim>(1.0),
                                  old_solution);
         solution = old_solution;
         output_results();
@@ -257,6 +303,7 @@ namespace cryosuction
             {
                 output_results();
                 compute_error();
+                report_growth_rate();
             }
 
             old_solution = solution;
