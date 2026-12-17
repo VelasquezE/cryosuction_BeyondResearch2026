@@ -1,9 +1,9 @@
 <h1 align="center">Cryosuction simulation</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/C++-17-blue?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++">
+  <img src="https://img.shields.io/badge/C%2B%2B-00599C?logo=cplusplus&logoColor=fff&style=for-the-badge">
   <img src="https://img.shields.io/badge/deal.II-%E2%89%A5%209.3-orange?style=for-the-badge" alt="deal.II">
-  <img src="https://img.shields.io/badge/CMake-064F8C?style=for-the-badge&logo=cmake&logoColor=white" alt="CMake">
+  <img src="https://img.shields.io/badge/CMake-064F8C?logo=cmake&logoColor=fff&style=for-the-badge">
   <img src="https://img.shields.io/badge/Python-3-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/physics-porous%20media-ff69b4?style=for-the-badge" alt="physics">
 </p>
