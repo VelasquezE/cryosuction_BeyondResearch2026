@@ -141,7 +141,7 @@ Use `Release`. A `Debug` build works too but is much slower.
 
 <p align="center">
   <img src="results/radius_evolution.svg" width="45%" alt="Radial profiles">
-  <img src="results/phi_error.svgg" width="45%" alt="Phi error">
+  <img src="results/phi_error.svg" width="45%" alt="Phi error">
 </p>
 <p align="center">
   <img src="results/adot_evolution.svg" width="45%" alt="Growth rate">
