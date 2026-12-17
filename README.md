@@ -14,8 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="results/radius_evolution.png" width="45%" alt="Radial profiles of Phi">
-  <img src="results/adot_evolution.png" width="45%" alt="Ice growth rate">
+  <img width="400" height="400" alt="compressed_vertical_rope" src="results/step0102_animation.GIF" width = "45%">
 </p>
 
 |  |  |
