@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <i>Water is pulled toward a growing ice sphere inside a soft gel.<br>
-  A 3D finite element simulation with deal.II.</i>
+  <i>Growth of a single spherical ice lens within a hydrogel.<br>
+  Using the LENS (Linear-Elastic Nonlinear-Swelling) framework and the finite-element library deal.II.</i>
 </p>
 
 <p align="center">
