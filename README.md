@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img width="400" height="400" alt="compressed_vertical_rope" src="results/step0102_animation.GIF" width = "45%">
+  <img src="results/step0102_animation.gif" width="45%" alt="Cryosuction animation">
 </p>
 
 |  |  |
