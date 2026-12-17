@@ -20,8 +20,8 @@
 
 |  |  |
 |---|---|
-| **Concepts** | Finite elements, heat (diffusion) equation, cryosuction in a soft porous gel, verification against an exact solution |
-| **Context** | Beyond Research 2026 |
+| **Concepts** | Finite elements, heat (diffusion) equation, cryosuction in a soft porous gel |
+| **Context** | Beyond Research 2026-II |
 | **Status** | Stages 1 and 2 done. Stage 3 (advection and moving ice boundary) not implemented |
 
 ## Table of Contents
@@ -50,7 +50,7 @@ $$\Phi = 1+\mathcal{T} \ \text{ at } r=a, \qquad \Phi = 1 \ \text{ at } r=L,$$
 
 with zero flux on the three symmetry planes. Here `𝒯` is the undercooling parameter. Since the radius is fixed, there is an exact solution to compare with:
 
-$$\Phi(r,t) = 1 + \mathcal{T}\,\frac{a}{r}\,\operatorname{erfc}\!\left(\frac{r-a}{2\sqrt t}\right).$$
+$$\Phi(r,t) = 1 + \mathcal{T}\,\frac{a}{r}\,erfc\!\left(\frac{r-a}{2\sqrt t}\right).$$
 
 **Stage 2 – ice growth rate.** The water arriving at the ice surface makes the sphere grow:
 
@@ -115,25 +115,6 @@ cryosuction_BeyondResearch2026/
 | Python | 3.8 or newer | Only for the plots |
 | Python packages | | `numpy`, `pandas`, `matplotlib` |
 
-**Install deal.II** (pick one):
-
-```bash
-# Ubuntu / Debian / WSL
-sudo apt update
-sudo apt install build-essential cmake libdeal.ii-dev
-
-# Any system with conda
-conda install -c conda-forge dealii cmake
-```
-
-**Install the Python packages:**
-
-```bash
-pip install numpy pandas matplotlib
-```
-
-> On Windows, use WSL (Ubuntu) and follow the Linux commands.
-
 ## Building
 
 ```bash
@@ -155,76 +136,6 @@ cmake -DCMAKE_BUILD_TYPE=Release -DDEAL_II_DIR=/path/to/dealii ..
 ```
 
 Use `Release`. A `Debug` build works too but is much slower.
-
-## Reproducing the results
-
-Follow these steps in order.
-
-**1. Run the simulation.** It has to be started from inside `build/`, because all output files are written to the current folder.
-
-```bash
-cd build
-./cryosuction
-```
-
-It prints the growth rate every few time steps (numerical against exact) and writes:
-
-| File | Content |
-|---|---|
-| `solution-*.vtk` | `Φ` on the mesh, for ParaView |
-| `errors.csv` | Relative L² error of `Φ` against the exact solution, per time step |
-| `profiles.csv` | `Φ` along the diagonal at `t = 0.1, 0.25, 0.5, 1.0`, with the exact solution |
-| `adot.csv` | `ȧ` per time step: gradient, residual flux, exact, and surface area |
-
-**2. Make the figures.** Go back to the repository root first. The scripts read `build/…` and write to `results/…`, so they must be run from there.
-
-```bash
-cd ..
-mkdir -p results
-python3 plot_results.py
-python3 plot_adot.py
-```
-
-| Figure | Script |
-|---|---|
-| `results/radius_evolution.pdf` and `.png` | `plot_results.py` |
-| `results/phi_error.pdf` and `.png` | `plot_results.py` |
-| `results/adot_evolution.pdf` and `.png` | `plot_adot.py` |
-| `results/adot_error.pdf` and `.png` | `plot_adot.py` |
-
-**3. (Optional) Look at the solution.** Open `build/solution-*.vtk` in ParaView and colour by `Phi`.
-
-**What you should see**
-
-- Relative L² error of `Φ` of about 6×10⁻⁴ at `t = 1`.
-- Exact `ȧ(t = 1) = 0.860`. The residual flux is about 0.3 % away from it, the gradient flux about 10 %.
-
-If your numbers are very different, something went wrong. Check the table below.
-
-| Problem | Fix |
-|---|---|
-| `Could not locate deal.II` | Pass `-DDEAL_II_DIR=/path/to/dealii` to `cmake` |
-| `FileNotFoundError: build/…csv` | Run `./cryosuction` first, from `build/`, then run the scripts from the repository root |
-| `results/` is missing or empty | Run the scripts from the repository root (`mkdir -p results`) |
-| A profile time is missing in `profiles.csv` | The profile times must be multiples of `output_interval · time_step` (here 0.05) |
-
-## Parameters
-
-All of them live in the `Parameters` struct in `cryosuction.h`. Change the value there (or set it in `main.cpp`) and rebuild with `make`.
-
-| Parameter | Default | Meaning |
-|---|---|---|
-| `T` | 1.0 | Undercooling parameter `𝒯` |
-| `rho` | 1.1 | Density ratio `ρ_l/ρ_s` |
-| `inner_radius` | 1.0 | Ice radius `a` |
-| `outer_radius` | 6.0 | Outer radius `L` |
-| `n_global_refinements` | 3 | Mesh refinements |
-| `fe_degree` | 2 | Polynomial degree of the elements |
-| `time_step` | 0.01 | Time step `k` |
-| `end_time` | 1.0 | Final time |
-| `theta` | 1.0 | 1 = implicit Euler, 0.5 = Crank–Nicolson |
-| `output_interval` | 5 | Write output every this many steps |
-| `profile_times` | 0.1, 0.25, 0.5, 1.0 | Times of the radial profiles |
 
 ## Results
 
