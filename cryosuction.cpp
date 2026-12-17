@@ -145,12 +145,12 @@ namespace cryosuction
         VectorTools::interpolate_boundary_values(mapping,
                                                  dof_handler,
                                                  ice_boundary_id,
-                                                 Functions::ConstantFunction<dim>(prm.T),
+                                                 Functions::ConstantFunction<dim>(1 + prm.T),
                                                  boundary_values);
         VectorTools::interpolate_boundary_values(mapping,
                                                  dof_handler,
                                                  outer_boundary_id,
-                                                 Functions::ZeroFunction<dim>(),
+                                                 Functions::ConstantFunction<dim>(1.0),
                                                  boundary_values);
 
         // Sin esta llamada las condiciones de borde se calculan pero NO se aplican.
@@ -207,17 +207,28 @@ namespace cryosuction
     template <int dim>
     void CryosuctionProblem<dim>::report_growth_rate() const
     {
-        const auto [flux, area] = compute_boundary_flux_and_area();
+        const auto [flux_grad, area] = compute_boundary_flux_and_area();
+        const double flux_cons = compute_consistent_flux();
         const double a = prm.inner_radius;
+        const double factor = prm.rho / (1.0 + prm.T);
 
-        const double a_dot_num = prm.rho / (1.0 + prm.T) * flux / area;
-        const double a_dot_exact = prm.rho * prm.T / (1.0 + prm.T) *
+        const double a_dot_grad = factor * flux_grad / area;
+        const double a_dot_cons = factor * flux_cons / area;
+        const double a_dot_exact = factor * prm.T *
                                    (1.0 / a + 1.0 / std::sqrt(numbers::PI * time));
+        const double area_exact = 0.5 * numbers::PI * a * a;
 
-        std::cout << "  a_dot numerico = " << a_dot_num
-                  << ",  exacto = " << a_dot_exact << std::endl
-                  << "  area numerica = " << area
-                  << ",  exacta (octante) = " << 0.5 * numbers::PI * a * a << std::endl;
+        std::ofstream out("adot.csv", std::ios::app);
+        out.precision(10);
+        out << time << "," << a_dot_grad << "," << a_dot_cons << ","
+            << a_dot_exact << "," << area << "," << area_exact << "\n";
+
+        if (timestep_number % prm.output_interval == 0)
+            std::cout << "  a_dot (flux) = " << a_dot_cons
+                      << ", (gradient) = " << a_dot_grad
+                      << ", exact = " << a_dot_exact
+                      << ";  area = " << area << " (exact " << area_exact << ")"
+                      << std::endl;
     }
 
     template <int dim>
@@ -238,6 +249,18 @@ namespace cryosuction
     // ------------------------------------------------------------------
     // Comparación con la solución exacta (solo tiene sentido para t > 0).
     // ------------------------------------------------------------------
+
+    template <int dim>
+    void CryosuctionProblem<dim>::init_results_files() const
+    {
+        std::ofstream errors("errors.csv");
+        errors << "t,l2_error,l2_relative\n";
+        std::ofstream profiles("profiles.csv");
+        profiles << "t,r,phi_num,phi_exact\n";
+        std::ofstream adot("adot.csv");
+        adot << "t,adot_gradient,adot_flux,adot_exact,area_num,area_exact\n";
+    }
+
     template <int dim>
     void CryosuctionProblem<dim>::compute_error() const
     {
@@ -262,19 +285,69 @@ namespace cryosuction
         std::cout << "  L2 error = " << l2_error
                   << "  (relativo: " << l2_error / l2_exact << ")" << std::endl;
 
-        // Valores puntuales a lo largo de la diagonal (1,1,1)/sqrt(3),
-        // que queda en el interior del octante (no sobre un plano de simetría).
-        for (const double r : {1.5, 2.0, 3.0})
+        std::ofstream out("errors.csv", std::ios::app);
+        out.precision(10);
+        out << time << "," << l2_error << "," << l2_error / l2_exact << "\n";
+    }
+
+    template <int dim>
+    void CryosuctionProblem<dim>::write_profile_data() const
+    {
+        const ExactSolution<dim> exact(prm.T, prm.inner_radius, time);
+        const unsigned int n_points = 120;
+        const double a = prm.inner_radius, L = prm.outer_radius;
+
+        const double d_min = 0.01, d_max = (L - a) - 0.01;
+        const double ratio = std::pow(d_max / d_min, 1.0 / (n_points - 1));
+
+        std::ofstream out("profiles.csv", std::ios::app);
+        out.precision(10);
+        for (unsigned int i = 0; i < n_points; ++i)
         {
+            const double r = a + d_min * std::pow(ratio, i);
+
             Point<dim> p;
             for (unsigned int d = 0; d < dim; ++d)
+            {
                 p[d] = r / std::sqrt(static_cast<double>(dim));
+            }
 
-            const double numeric =
-                VectorTools::point_value(mapping, dof_handler, solution, p);
-            std::cout << "    r = " << r << ":  Phi_num = " << numeric
-                      << ",  Phi_exacta = " << exact.value(p) << std::endl;
+            try
+            {
+                const double numeric =
+                    VectorTools::point_value(mapping, dof_handler, solution, p);
+                out << time << "," << r << "," << numeric << "," << exact.value(p) << "\n";
+            }
+            catch (const std::exception &)
+            {
+                // Punto no encontrado, demasiado cerca de la superficie
+            }
         }
+    }
+
+    template <int dim>
+    double CryosuctionProblem<dim>::compute_consistent_flux() const
+    {
+        // Flux through the ice surface from the residual of the discrete equation
+        // at the ice nodes: sum_i [ M (Phi^n - Phi^{n-1})/k + A (theta Phi^n + (1-theta) Phi^{n-1}) ]_i
+        Vector<double> residual(solution.size()), tmp(solution.size()), diff(solution);
+
+        diff -= old_solution;
+        mass_matrix.vmult(residual, diff);
+        residual /= prm.time_step;
+
+        laplace_matrix.vmult(tmp, solution);
+        residual.add(prm.theta, tmp);
+        laplace_matrix.vmult(tmp, old_solution);
+        residual.add(1.0 - prm.theta, tmp);
+
+        std::map<types::global_dof_index, double> ice_dofs;
+        VectorTools::interpolate_boundary_values(mapping, dof_handler, ice_boundary_id,
+                                                 Functions::ZeroFunction<dim>(), ice_dofs);
+        double flux = 0.0;
+        for (const auto &entry : ice_dofs)
+            flux += residual[entry.first];
+        return flux;
     }
 
     template <int dim>
@@ -291,6 +364,8 @@ namespace cryosuction
         solution = old_solution;
         output_results();
 
+        init_results_files();
+
         while (time < prm.end_time - 1e-12)
         {
             time += prm.time_step;
@@ -303,9 +378,18 @@ namespace cryosuction
             {
                 output_results();
                 compute_error();
-                report_growth_rate();
+
+                for (const double tp : prm.profile_times)
+                {
+                    if (std::abs(time - tp) < 0.5 * prm.time_step)
+                    {
+                        write_profile_data();
+                        break;
+                    }
+                }
             }
 
+            report_growth_rate();
             old_solution = solution;
         }
     }

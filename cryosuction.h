@@ -33,6 +33,8 @@ namespace cryosuction
 
         // Output
         unsigned int output_interval = 5;
+
+        std::vector<double> profile_times = {0.1, 0.25, 0.5, 1.0};
     };
 
     // ------------------------------------------------------------------
@@ -56,6 +58,10 @@ namespace cryosuction
         void solve_time_step();
         void output_results() const;
         void compute_error() const;
+        double compute_consistent_flux() const;
+
+        void init_results_files() const;
+        void write_profile_data() const;
 
         std::pair<double, double> compute_boundary_flux_and_area() const;
         void report_growth_rate() const;
