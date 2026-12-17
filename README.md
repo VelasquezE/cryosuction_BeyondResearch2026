@@ -155,4 +155,3 @@ Use `Release`. A `Debug` build works too but is much slower.
 
 1. J. J. Webber, *Segregated ice growth by cryosuction in three-dimensional soft porous media*, IMA Journal of Applied Mathematics, 2026.
 2. deal.II tutorial [step-26](https://dealii.org/current/doxygen/deal.II/step_26.html): heat equation with adaptive meshes.
-3. D. Arndt et al., *The deal.II library*, [dealii.org](https://dealii.org).
