@@ -45,8 +45,10 @@ ax2.grid(alpha=0.3, which="both")
 
 fig1.tight_layout()
 fig1.savefig("results/radius_evolution.pdf")
+fig1.savefig("results/radius_evolution.svg")
 
 fig2.tight_layout()
 fig2.savefig("results/phi_error.pdf")
+fig2.savefig("results/phi_error.svg")
 
 print("Escritos validacion_etapa1.png y validacion_etapa1.pdf")

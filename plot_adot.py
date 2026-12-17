@@ -46,8 +46,10 @@ ax2.grid(alpha=0.3, which="both")
 
 fig1.tight_layout()
 fig1.savefig("results/adot_evolution.pdf")
+fig1.savefig("results/adot_evolution.svg")
 fig2.tight_layout()
 fig2.savefig("results/adot_error.pdf")
+fig2.savefig("results/adot_error.svg")
 
 # Geometry check: area of the octant of the ice surface
 area_err = ((adot["area_num"] - adot["area_exact"]).abs() / adot["area_exact"]).max()
