@@ -140,12 +140,12 @@ Use `Release`. A `Debug` build works too but is much slower.
 ## Results
 
 <p align="center">
-  <img src="results/radius_evolution.png" width="45%" alt="Radial profiles">
-  <img src="results/phi_error.png" width="45%" alt="Phi error">
+  <img src="results/radius_evolution.svg" width="45%" alt="Radial profiles">
+  <img src="results/phi_error.svg" width="45%" alt="Phi error">
 </p>
 <p align="center">
-  <img src="results/adot_evolution.png" width="45%" alt="Growth rate">
-  <img src="results/adot_error.png" width="45%" alt="Growth rate error">
+  <img src="results/adot_evolution.svg" width="45%" alt="Growth rate">
+  <img src="results/adot_error.svg" width="45%" alt="Growth rate error">
 </p>
 
 - `Φ` follows the exact solution closely. The error is largest at early times, when the diffusion layer is thinner than one mesh cell.
